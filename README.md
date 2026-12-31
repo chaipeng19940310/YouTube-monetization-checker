@@ -10,14 +10,11 @@ Run `npm run verify` for type checks, unit tests, a static build and SEO validat
 
 ## Automatic deployment to the existing test Worker
 
-The GitHub Actions workflow runs verification on pull requests and pushes to `main`. Only verified commits on `main` can deploy. Use one publisher per Worker. If a Cloudflare Workers Builds trigger is already connected to this repository, disconnect it before enabling this workflow.
+Cloudflare Workers Builds publishes pushes to `main` for the existing `yt-monetization-checker` Worker. Use the repository root, Node 24.13 or newer, `npm run verify` and `npx wrangler deploy --keep-vars`. Leave preview branch builds off and keep `YOUTUBE_API_KEY` in the Worker's runtime secrets. The test build leaves `SITE_URL` unset and includes `noindex`. Anyone with the workers.dev URL can still access it.
 
-1. Keep `YOUTUBE_API_KEY` in the existing `yt-monetization-checker` Worker's **Settings → Variables and Secrets** as a runtime Secret. Wrangler checks for it on deploy. Do not put the YouTube key in GitHub.
-2. Create a [Cloudflare deployment token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) with Workers Scripts edit access for the target account. Use a dedicated token and restrict its scope to that account.
-3. In GitHub under **Settings → Secrets and variables → Actions**, save `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets. Leave the repository variable `SITE_URL` unset while testing. Test builds include `noindex` and use the planned canonical domain. Anyone with the workers.dev URL can access them.
-4. Push to `main` or run the workflow manually on `main`. Check the deployment and live verification steps in Actions. Confirm the commit SHA under Cloudflare **Deployments**.
+GitHub Actions independently checks pull requests and pushes, including browser tests. Leave the GitHub deployment secrets unset while Workers Builds is connected to avoid a second publisher. Check the Cloudflare build result for the same commit. A successful GitHub test run alone does not confirm deployment.
 
-If both secrets are absent, push checks run without publishing. Incomplete credentials or a manual main run without credentials fail the settings check. After a deployment, the workflow checks seven live pages, their indexing directives and real YouTube channel and video lookups. A failed live check occurs after publication. Investigate and roll back through Cloudflare if necessary.
+To verify the published test build, set `PREVIEW_URL` to the Worker's HTTPS origin, then run `EXPECTED_REVISION=$(git rev-parse HEAD) node tests/smoke.mjs`. This checks the homepage revision header, seven pages, their indexing policy and public channel and video lookups. Set `SHORTS_VIDEO_ID` to a public Short's 11-character ID to include a Shorts lookup. The preview header contains the first 12 characters of the commit ID supplied by Workers Builds.
 
 ## Publish to the custom domain
 
@@ -25,7 +22,7 @@ The intended origin is https://ytmonetizationchecker.org. The Worker name is `yt
 
 The [YouTube API branding guidelines](https://developers.google.com/youtube/terms/branding-guidelines#requirements) explicitly restrict “YT” in an app name. Resolve the branding conflict before launching with the API. The display name and default origin live in `src/lib/site.ts`. Refresh `public/social.png` after a name change.
 
-When the custom domain is ready, set the GitHub Actions repository variable `SITE_URL` to the public HTTPS origin and deploy again. Check the public site, register it in Search Console and Bing Webmaster Tools and submit /sitemap.xml.
+When the custom domain is ready, set the Workers Builds build variable `SITE_URL` to the public HTTPS origin and deploy again. Check the public site, register it in Search Console and Bing Webmaster Tools and submit /sitemap.xml.
 
 For a manual release, use the same `SITE_URL` during the build and when running `node tests/smoke.mjs`. For a manual test deployment, leave it unset, run `WRANGLER_OUTPUT_FILE_PATH=/tmp/deploy.jsonl npx wrangler deploy --keep-vars`, then run `node tests/smoke.mjs /tmp/deploy.jsonl`.
 

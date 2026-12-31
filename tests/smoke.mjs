@@ -16,23 +16,32 @@ function workerOrigin(file) {
   return target
 }
 
-const { SITE_URL } = process.env
-const root = new URL(SITE_URL || workerOrigin(process.argv[2]))
+const { SITE_URL, PREVIEW_URL, EXPECTED_REVISION, SHORTS_VIDEO_ID } = process.env
+assert.ok(!(SITE_URL && PREVIEW_URL), 'Choose one deployment to test')
+const root = new URL(SITE_URL || PREVIEW_URL || workerOrigin(process.argv[2]))
 assert.equal(root.protocol, 'https:')
+assert.equal(root.href, root.origin + '/')
+if (SHORTS_VIDEO_ID) assert.match(SHORTS_VIDEO_ID, /^[\w-]{11}$/)
 for (const i of pages.keys()) {
   const url = new URL(path(i), root)
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) })
   assert.equal(response.status, 200)
+  if (EXPECTED_REVISION && url.pathname === '/') {
+    assert.equal(response.headers.get('x-build-revision'), EXPECTED_REVISION.slice(0, 12))
+  }
   const text = await response.text()
   assert.ok(text.includes(`<title>${pages[i].title.replaceAll('&', '&amp;')}`))
   const canonical = new URL(path(i), SITE_URL || siteOrigin)
   assert.ok(text.includes(`rel="canonical" href="${canonical.href}"`))
   assert.equal(text.includes('content="noindex"'), !SITE_URL, `Unexpected indexing policy for ${path(i)}`)
 }
-for (const [query, video] of [
-  ['https://youtube.com/@smallishbeans', false],
-  ['https://www.youtube.com/watch?v=jNQXAC9IVRw', true],
-]) {
+const lookups = [
+  ['channel', 'https://youtube.com/@smallishbeans'],
+  ['video', 'https://www.youtube.com/watch?v=jNQXAC9IVRw', 'jNQXAC9IVRw'],
+]
+if (SHORTS_VIDEO_ID)
+  lookups.push(['Shorts', 'https://www.youtube.com/shorts/' + SHORTS_VIDEO_ID, SHORTS_VIDEO_ID])
+for (const [kind, query, id] of lookups) {
   const result = await fetch(new URL('/api/check', root), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -40,9 +49,10 @@ for (const [query, video] of [
     redirect: 'error',
     signal: AbortSignal.timeout(22000),
   })
-  assert.equal(result.status, 200)
+  assert.equal(result.status, 200, `${kind} lookup returned HTTP ${result.status}`)
   const data = await result.json()
   assert.ok(data.channel?.id && data.uploads.length > 0)
-  if (video) assert.equal(data.target.id, 'jNQXAC9IVRw')
+  assert.equal(data.target?.id, id)
+  console.log(`${kind} verified for ${data.channel.name}`)
 }
-console.log('Live pages, indexing policy, public channel and video verified.')
+console.log('Live pages, indexing policy and all requested lookups verified.')

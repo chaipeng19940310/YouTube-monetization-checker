@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config'
+import { appendFile } from 'node:fs/promises'
 import { loadEnv } from 'vite'
 import { siteOrigin } from './src/lib/site.ts'
 const { SITE_URL, YOUTUBE_API_KEY } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), '')
@@ -12,6 +13,17 @@ export default defineConfig({
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   integrations: [
+    {
+      name: 'preview-build-revision',
+      hooks: {
+        'astro:build:done': async ({ dir }) => {
+          const sha = process.env.WORKERS_CI_COMMIT_SHA
+          if (!SITE_URL && /^[a-f0-9]{40}$/.test(sha ?? '')) {
+            await appendFile(new URL('_headers', dir), `\n/\n  X-Build-Revision: ${sha.slice(0, 12)}\n`)
+          }
+        },
+      },
+    },
     {
       name: 'local-checker',
       hooks: {
