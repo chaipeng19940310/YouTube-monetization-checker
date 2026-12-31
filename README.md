@@ -8,13 +8,25 @@ Use Node 24. Run `npm ci`, then `npm run dev`. Put a restricted YouTube Data API
 
 Run `npm run verify` for type checks, unit tests, a static build and SEO validation. Start the built Worker with `npm run preview`. Run `npm run test:browser` in another terminal. Install Chromium with `npx playwright install chromium` if necessary, or set `CHROME_BIN`. Simulated API responses are test-only.
 
-## Publish
+## Automatic deployment to the existing test Worker
+
+In Cloudflare, select the existing `yt-monetization-checker` Worker under **Workers & Pages → Settings → Builds → Connect**. Authorize only this GitHub repository. Choose `main` as the production branch, the repository root as the build directory, `npm run verify` as the build command, and `npx wrangler deploy` as the deploy command. Use Node 24.13 or newer. Disable other branch deployments unless you need them.
+
+Keep `YOUTUBE_API_KEY` in the Worker's **Settings → Variables and Secrets** as a runtime Secret. Workers Builds does not need a copy in its build environment. While testing, leave `SITE_URL` unset so that the HTML includes `noindex`. Anyone with the link can still reach the Worker unless you enable Cloudflare Access.
+
+Check the deployed commit under **Deployments** after a push. GitHub verification and Cloudflare Builds run independently. A green GitHub check alone does not prove deployment. Use only one publisher for this Worker. When using Workers Builds, leave GitHub deployment secrets unset.
+
+## Publish to the custom domain
 
 The intended origin is https://ytmonetizationchecker.org. The Worker name is `yt-monetization-checker`. After registering the domain, connect the zone to Cloudflare and bind the apex hostname to the Worker under **Settings → Domains & Routes → Custom Domain**. Verify DNS and HTTPS before running the production smoke test. Setting the canonical URL alone does not configure DNS.
 
 The [YouTube API branding guidelines](https://developers.google.com/youtube/terms/branding-guidelines#requirements) explicitly restrict “YT” in an app name. Resolve the branding conflict before launching with the API. The display name and default origin live in `src/lib/site.ts`. Refresh `public/social.png` after a name change.
 
-In the GitHub repository, open **Settings → Secrets and variables → Actions**.
+With Workers Builds, set the production `SITE_URL` as a **build** variable only when the HTTPS domain is ready. Trigger a new build to update the canonical URLs and indexing directives.
+
+### Alternative publisher for production only
+
+If using GitHub Actions for deployment instead of Workers Builds, disconnect the Workers Builds trigger first. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
 
 | Type | Name | Purpose |
 | --- | --- | --- |

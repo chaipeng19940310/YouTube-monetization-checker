@@ -56,15 +56,19 @@ export async function lookup(t: Target, key: string, send: typeof fetch = fetch)
   async function list(resource: string, part: string, params: Record<string, string>) {
     const url = new URL('https://www.googleapis.com/youtube/v3/' + resource)
     url.search = new URLSearchParams({ part, ...params }).toString()
-    const response = await send(url, { headers: { 'X-Goog-Api-Key': key }, signal, redirect: 'error' })
+    // Our Workers compatibility date supports manual redirects. Reject 3xx below
+    // so the API key can never follow a redirect to a different host.
+    const response = await send(url, { headers: { 'X-Goog-Api-Key': key }, signal, redirect: 'manual' })
     if (!response.ok) {
       if (response.status === 403 || response.status === 429)
         throw new LookupError(503, 'YouTube data access is temporarily limited. Please try again later.')
       if (response.status === 404) return []
       throw new LookupError(502, 'YouTube could not complete this lookup. Please retry.')
     }
-    const data = (await response.json()) as { items: ApiItem[] }
-    return data.items
+    const data = (await response.json()) as { items?: ApiItem[]; pageInfo?: { totalResults?: number } }
+    if (Array.isArray(data.items)) return data.items
+    if (data.pageInfo?.totalResults === 0) return []
+    throw new LookupError(502, 'YouTube returned an incomplete response. Please retry.')
   }
   const getVideos = (ids: string[]) =>
     list('videos', 'snippet,contentDetails,statistics,paidProductPlacementDetails', { id: ids.join(',') })
@@ -150,6 +154,8 @@ export async function check(
     return json(report)
   } catch (err) {
     if (err instanceof LookupError) return json({ error: err.message }, err.status)
-    return json({ error: 'YouTube did not respond in time. Retry in a moment.' }, 502)
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError'))
+      return json({ error: 'YouTube did not respond in time. Retry in a moment.' }, 504)
+    return json({ error: 'The lookup failed. Please try again in a moment.' }, 502)
   }
 }

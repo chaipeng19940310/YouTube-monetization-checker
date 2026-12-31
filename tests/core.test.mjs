@@ -140,6 +140,21 @@ test('no silent sample data or accidental key disclosure', async () => {
       assert.ok(!(await result.text()).includes('test-only'))
       assert.match(result.headers.get('X-Robots-Tag'), /noindex/)
     }
+    globalThis.fetch = async () => Response.json({ pageInfo: { totalResults: 0 } })
+    assert.equal((await check(request('@test'), { YOUTUBE_API_KEY: 'test-only' })).status, 404)
+    for (const [name, status] of [
+      ['TimeoutError', 504],
+      ['TypeError', 502],
+    ]) {
+      globalThis.fetch = async () => {
+        throw Object.assign(new Error('test-only'), { name })
+      }
+      const result = await check(request(id), { YOUTUBE_API_KEY: 'test-only' })
+      assert.equal(result.status, status)
+      const message = (await result.json()).error
+      assert.equal(message.includes('respond in time'), status === 504)
+      assert.ok(!message.includes('test-only'))
+    }
   } finally {
     globalThis.fetch = original
   }
