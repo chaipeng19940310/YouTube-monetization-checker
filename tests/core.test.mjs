@@ -117,6 +117,37 @@ test('video endpoints stay distinct and missing public values stay unknown', asy
   assert.equal(result.uploads[0].likes, undefined)
   assert.equal(result.uploads[0].views, '0')
 })
+test('a selected video and its recent upload entry use the same statistics', async () => {
+  for (const ids of [[id], ['other', id, 'last']]) {
+    const videoRequests = []
+    const report = await lookup({ kind: 'video', id }, 'test-only', async (url) => {
+      if (url.pathname.endsWith('/channels'))
+        return Response.json({
+          items: [{ id: cid, snippet: {}, contentDetails: { relatedPlaylists: { uploads: 'up' } } }],
+        })
+      if (url.pathname.endsWith('/playlistItems'))
+        return Response.json({ items: ids.map((videoId) => ({ contentDetails: { videoId } })) })
+      const requested = url.searchParams.get('id').split(',')
+      videoRequests.push(requested)
+      return Response.json({
+        items: requested.map((id) => ({
+          id,
+          snippet: { channelId: cid, title: id },
+          statistics: { likeCount: String(videoRequests.length) },
+        })),
+      })
+    })
+    assert.deepEqual(videoRequests, ids.length === 1 ? [[id]] : [[id], ['other', 'last']])
+    assert.deepEqual(
+      report.uploads.map((video) => video.id),
+      ids,
+    )
+    assert.deepEqual(
+      report.uploads.find((video) => video.id === id),
+      report.target,
+    )
+  }
+})
 test('no silent sample data or accidental key disclosure', async () => {
   const request = (query) =>
     new Request('https://test.example/api/check', {

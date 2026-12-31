@@ -53,6 +53,10 @@ for (const [kind, query, id] of lookups) {
   const data = await result.json()
   assert.ok(data.channel?.id && data.uploads.length > 0)
   assert.equal(data.target?.id, id)
+  if (id) {
+    const repeat = data.uploads.find((video) => video.id === id)
+    if (repeat) assert.deepEqual(repeat, data.target)
+  }
   console.log(`${kind} verified for ${data.channel.name}`)
 }
 console.log('Live pages, indexing policy and all requested lookups verified.')

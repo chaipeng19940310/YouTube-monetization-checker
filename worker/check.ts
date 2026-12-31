@@ -85,8 +85,11 @@ export async function lookup(t: Target, key: string, send: typeof fetch = fetch)
     ? await list('playlistItems', 'contentDetails', { playlistId: listId, maxResults: '20' })
     : []
   const ids = entries.map((i) => i.contentDetails?.videoId).filter((id): id is string => !!id)
-  const recent = ids.length ? await getVideos(ids) : []
+  // Reuse the selected video's snapshot when it is also a recent upload.
+  const remaining = ids.filter((id) => id !== selected?.id)
+  const recent = remaining.length ? await getVideos(remaining) : []
   const map = new Map(recent.map((v) => [v.id, v]))
+  if (selected) map.set(selected.id, selected)
   const stats = c.statistics
   return {
     timestamp: new Date().toISOString(),
@@ -140,7 +143,7 @@ export async function check(
       503,
     )
   try {
-    const cacheKey = new URL('/_reports/v1/' + t.kind + '/' + encodeURIComponent(t.id), req.url).href
+    const cacheKey = new URL('/_reports/v2/' + t.kind + '/' + encodeURIComponent(t.id), req.url).href
     const hit = await edge?.cache.match(cacheKey)
     if (hit) return json(await hit.json())
     const report = await lookup(t, env.YOUTUBE_API_KEY)
