@@ -1,0 +1,49 @@
+---
+import Shell from '../components/Shell.astro'
+---
+
+<Shell
+  title="Privacy | ChannelScope"
+  description="How ChannelScope processes YouTube links, public data and calculator inputs."
+>
+  <article class="wrap" style="max-width:750px;padding-block:60px">
+    <h1>Privacy</h1>
+    <p>Last updated December 31, 2026</p>
+    <h2>What a check sends</h2>
+    <p>
+      ChannelScope uses YouTube API Services. When you press Check now, the link or handle is sent to our
+      server. We extract the public identifier and request public channel and video information from
+      YouTube. We do not ask for your Google credentials, request access to private analytics or publish
+      your query history. Please submit only public links.
+    </p>
+    <p>
+      Cloudflare processes connection details including your IP address to deliver and secure the site and
+      limit repeated requests. Public results may be cached for ten minutes using a resource identifier.
+      We do not maintain a personal search history. Infrastructure providers may keep security logs under
+      their own retention policies.
+    </p>
+    <h2>Your device</h2>
+    <p>
+      The calculators work locally. Your entries are not submitted to us. The theme button saves a display
+      preference in local storage. Clear site data to remove it. The Paste button reads text from your
+      clipboard only when you press it and your browser allows it.
+    </p>
+    <h2>Other services</h2>
+    <p>
+      When a report loads thumbnails your browser may contact Google image servers. Opening a source link
+      takes you to the linked service. Read the{' '}
+      <a href="https://policies.google.com/privacy">Google Privacy Policy</a>,{' '}
+      <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and{' '}
+      <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
+    </p>
+    <h2>Contact</h2>
+    <p>
+      You can{' '}
+      <a href="https://github.com/chaipeng19940310/YouTube-monetization-checker/issues">
+        contact the project maintainers
+      </a>{' '}
+      to ask about this notice or request a correction. Issues are public. Never post personal details,
+      account information or keys.
+    </p>
+  </article>
+</Shell>

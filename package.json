@@ -1,0 +1,35 @@
+{
+  "name": "channelscope",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev --local --port 4322",
+    "test": "node --test tests/*.test.mjs",
+    "check": "astro check && tsc -p worker",
+    "audit:seo": "node tests/seo.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "verify": "npm run check && npm test && npm run build && npm run audit:seo"
+  },
+  "engines": {
+    "node": ">=24.13"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
+    "@lucide/astro": "^1.98.0",
+    "astro": "^7.5.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "cheerio": "^1.2.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
+  }
+}

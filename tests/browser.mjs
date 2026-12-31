@@ -1,0 +1,123 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { path, pages } from '../src/lib/pages.ts'
+
+const base = 'http://127.0.0.1:4322'
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_BIN || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+})
+try {
+  const page = await browser.newPage()
+  page.setDefaultTimeout(5500)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const goto = async (i) => {
+    const res = await page.goto(base + path(i))
+    assert.equal(res.status(), 200)
+    await page.evaluate(() => document.fonts.ready)
+  }
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 })
+    for (const [i, p] of pages.entries()) {
+      await goto(i)
+      assert.equal(await page.locator('h1').innerText(), p.heading)
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        p.heading + ' overflows at ' + width,
+      )
+      if (!i) {
+        const box = await page.locator('#checker').boundingBox()
+        assert.ok(box.y + box.height <= 640)
+      }
+    }
+  }
+  console.log('All seven pages fit five viewport sizes')
+  await goto(0)
+  await page.locator('nav').getByText('Tools', { exact: true }).click()
+  await page.locator('nav .drop a').first().click()
+  await page.waitForURL(base + path(1))
+  const inputs = page.locator('.calc input')
+  for (const [i, n] of ['1000', '3', '4000', '0', '2027-01-31'].entries()) await inputs.nth(i).fill(n)
+  const submit = () => page.locator('.calc .primary').click()
+  const output = () => page.locator('output').textContent()
+  await submit()
+  assert.match(await output(), /Ads & Premium · Numerical threshold met/)
+  await inputs.nth(4).fill('2027-02-01')
+  await submit()
+  assert.match(await output(), /Ads & Premium · Below/)
+  await inputs.nth(3).fill('20000000')
+  await submit()
+  assert.match(await output(), /Ads & Premium · Numerical threshold met/)
+  await page.getByText('Reset', { exact: true }).click()
+  assert.ok(await page.locator('output').isHidden())
+  await goto(2)
+  for (const [i, n] of ['3000', '4', '2400', '0'].entries()) await inputs.nth(i).fill(n)
+  await page.locator('select').selectOption('3000')
+  await submit()
+  assert.match(await output(), /6,000/)
+  await goto(3)
+  await inputs.first().fill('250')
+  await inputs.last().fill('50000')
+  await submit()
+  assert.match(await output(), /\$5\.00/)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await goto(0)
+  await page.locator('.menu').click()
+  await page.getByText('Guides', { exact: true }).first().click()
+  await page.locator('#nav a[href="' + path(5) + '"]').click()
+  await page.waitForURL(base + path(5))
+  await goto(0)
+  await page.locator('.mode').click()
+  await page.reload()
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  await page.locator('#sample').click()
+  assert.ok((await page.locator('#report').innerText()).includes('Design with Canva'))
+  await page.locator('.close').click()
+  await page.fill('#query', 'https://example.com/bad')
+  await page.locator('#checker button.primary').click()
+  assert.ok(await page.isVisible('#issue'))
+  const id = 'jNQXAC9IVRw'
+  await page.route('**/api/check', async (r) => {
+    const req = r.request()
+    assert.equal(req.method(), 'POST')
+    const item = {
+      id,
+      title: 'A <script> tag',
+      views: '10',
+      likes: '0',
+      date: '2026-10-06',
+      duration: 'PT1M2S',
+      paid: true,
+      tags: ['tutorial'],
+      regions: { blocked: ['GB'] },
+    }
+    const result = {
+      timestamp: '2026-12-31',
+      channel: { name: 'Test channel', id: 'test', date: '2026-10-01' },
+      target: req.postDataJSON().query.includes(id) ? item : undefined,
+      uploads: Array(20).fill(item),
+    }
+    await r.fulfill({ json: result })
+  })
+  for (const q of ['@test', 'https://youtube.com/shorts/' + id]) {
+    await page.fill('#query', q)
+    await page.locator('#checker button.primary').click()
+    await page.locator('#report').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('.upload').count(), q === '@test' ? 20 : 21)
+    const report = await page.locator('#report').innerText()
+    assert.match(report, /Not publicly verifiable/)
+    assert.match(report, /Paid promotion declared/)
+    assert.match(report, /A <script> tag/)
+    assert.match(report, /Unavailable/)
+    if (q.includes(id)) assert.match(report, /Blocked in GB/)
+    assert.equal(await page.locator('#report script').count(), 0)
+    assert.equal(page.url(), base + '/')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  assert.deepEqual(errors, [])
+  console.log('Navigation, calculators, validation, sample, dark mode and simulated reports passed')
+} finally {
+  await browser.close()
+}

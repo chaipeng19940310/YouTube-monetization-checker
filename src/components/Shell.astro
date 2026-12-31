@@ -1,0 +1,199 @@
+---
+import { path, pages, studio } from '../lib/pages'
+import { ChevronDown, ArrowUpRight, Moon, Sun, Menu, X } from '@lucide/astro'
+import '../styles/site.css'
+interface Props {
+  index?: number
+  title?: string
+  description?: string
+}
+const { index = -1, title = pages[index]?.title, description = pages[index]?.description } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site).href
+const schema = (type: string) => ({
+  '@context': 'https://schema.org',
+  '@type': type,
+  name: title,
+  description,
+  url: canonical,
+  inLanguage: 'en',
+})
+const data =
+  index > 3
+    ? {
+        ...schema('Article'),
+        headline: pages[index].heading,
+        author: { '@type': 'Organization', name: 'ChannelScope' },
+      }
+    : {
+        ...schema('WebApplication'),
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      }
+const crumbs = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [0, index].map((i, n) => ({
+    '@type': 'ListItem',
+    position: n + 1,
+    name: i ? pages[i]?.heading : 'Home',
+    item: new URL(path(i < 0 ? 0 : i), Astro.site).href,
+  })),
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    {(index === -2 || Astro.site?.hostname === 'localhost') && <meta name="robots" content="noindex" />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={index > 3 ? 'article' : 'website'} />
+    <meta property="og:site_name" content="ChannelScope" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/social.png', Astro.site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {index >= 0 && (
+      <script type="application/ld+json" set:html={JSON.stringify(index ? [data, crumbs] : data)} />
+    )}
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/">
+          <img src="/icon.svg" width="35" height="35" alt="" />
+          ChannelScope
+        </a>
+        <nav id="nav" aria-label="Main">
+          <a class:list={[{ current: index === 0 }]} href="/">
+            Checker
+          </a>
+          {[
+            ['Tools', 1, 3],
+            ['Guides', 4, 6],
+          ].map(([name, start, end]) => (
+            <details class:list={[{ current: index >= Number(start) && index <= Number(end) }]}>
+              <summary>
+                {name} <ChevronDown size={15} />
+              </summary>
+              <div class="drop">
+                {pages.map(
+                  (p, i) =>
+                    i >= Number(start) &&
+                    i <= Number(end) && (
+                      <a href={path(i)} aria-current={i === index ? 'page' : undefined}>
+                        {p.label}
+                      </a>
+                    ),
+                )}
+              </div>
+            </details>
+          ))}
+          <a href="/#faq">FAQ</a>
+          <a class="mobile" href={studio} target="_blank" rel="noopener">
+            YouTube Studio <ArrowUpRight size={16} />
+          </a>
+        </nav>
+        <div class="actions">
+          <button class="mode" aria-label="Toggle dark mode">
+            <Moon size={20} />
+            <Sun size={21} />
+          </button>
+          <a href={studio} class="studio" target="_blank" rel="noopener">
+            <svg width="18" height="14" viewBox="0 0 24 17" aria-hidden="true">
+              <rect width="24" height="17" rx="5" fill="#ff0033" />
+              <path d="M10 5v7l6-3.5z" fill="white" />
+            </svg>
+            YouTube Studio <ArrowUpRight size={15} />
+          </a>
+          <button class="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">
+            <Menu />
+            <X />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="foot">
+          <div>
+            <a class="brand" href="/">
+              <img src="/icon.svg" width="30" height="30" alt="" />
+              ChannelScope
+            </a>
+            <p>Independent tools for YouTube creators.</p>
+          </div>
+          {[1, 4].map((start) => (
+            <div>
+              <strong>{start === 1 ? 'Tools' : 'Guides'}</strong>
+              {pages.slice(start, start + 3).map((p, n) => (
+                <a href={path(n + start)}>{p.label}</a>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="legal">
+          <span>© ChannelScope · Independent of YouTube and Google.</span>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+        </div>
+      </div>
+    </footer>
+    <script>
+      const get = (s: string) => document.querySelector<HTMLElement>(s)!
+      const html = document.documentElement,
+        nav = get('#nav'),
+        menu = get('.menu'),
+        mode = get('.mode')
+      function setMode() {
+        mode.setAttribute('aria-pressed', String(html.dataset.theme === 'dark'))
+      }
+      setMode()
+      mode.onclick = () => {
+        html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'
+        setMode()
+        try {
+          localStorage.setItem('theme', html.dataset.theme)
+        } catch {}
+      }
+      const openMenu = (v: boolean) => {
+        nav.classList.toggle('visible', v)
+        menu.setAttribute('aria-expanded', String(v))
+      }
+      menu.onclick = () => openMenu(!nav.classList.contains('visible'))
+      function close(except?: Element) {
+        nav.querySelectorAll('details').forEach((el) => {
+          if (el !== except) el.open = false
+        })
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target as Element
+        close(t.closest('details') ?? undefined)
+        if (!t.closest('.menu, nav summary, nav details')) openMenu(false)
+      })
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          close()
+          openMenu(false)
+        }
+      })
+    </script>
+  </body>
+</html>

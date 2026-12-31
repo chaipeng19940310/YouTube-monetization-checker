@@ -1,0 +1,89 @@
+---
+import Shell from '../components/Shell.astro'
+import Hero from '../components/Hero.astro'
+import Calculator from '../components/Calculator.astro'
+import { pages, path, official } from '../lib/pages'
+import { ArrowRight, ChevronRight, BookOpen, ArrowUpRight } from '@lucide/astro'
+export function getStaticPaths() {
+  return pages.map((p, index) => ({ params: { slug: p.slug || undefined }, props: { index } }))
+}
+const { index } = Astro.props
+const p = pages[index]
+const posts = import.meta.glob<import('astro').MarkdownInstance<Record<string, unknown>>>(
+  '../content/*.md',
+  { eager: true },
+)
+const post = posts[`../content/${p.slug.split('/').pop() || 'checker'}.md`]
+const { Content } = post
+const heads = post.getHeadings().filter((h) => h.depth === 2)
+---
+
+<Shell index={index}>
+  {index === 0 ? (
+    <Hero />
+  ) : (
+    <div class="inner">
+      <div class="wrap">
+        <div class="trail" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <ChevronRight size={14} />
+          <a href={index < 4 ? '/#tools' : '/#guides'}>{index < 4 ? 'Tools' : 'Guides'}</a>
+          <ChevronRight size={14} />
+          {p.label}
+        </div>
+        {p.icon && <img src={'/art/' + p.icon + '.webp'} width="80" height="80" alt="" />}
+        <h1>{p.heading}</h1>
+        {index < 4 ? (
+          <Calculator index={index} />
+        ) : (
+          <p class="review">ChannelScope guides · Reviewed December 31, 2026</p>
+        )}
+      </div>
+    </div>
+  )}
+  <div class="wrap reading">
+    <aside>
+      <strong>On this page</strong>
+      {heads.map((h) => (
+        <a href={'#' + h.slug}>{h.text}</a>
+      ))}
+      <a class="back" href={index === 0 ? '#main' : '/'}>
+        {index === 0 ? 'Back to checker' : 'Check a channel'} <ArrowRight size={15} />
+      </a>
+    </aside>
+    <article>
+      <Content />
+      <section class="sources">
+        <h2>Official sources</h2>
+        <p>Policy review · December 31, 2026</p>
+        {[
+          ['YouTube Partner Program overview', official.ypp],
+          ['YouTube’s February 2027 update', official.changes],
+          ['YouTube Partner Program announcement', official.announcement],
+          index === 3
+            ? ['Understanding RPM', official.rpm]
+            : index === 0 || (index >= 4 && index !== 5)
+              ? ['Ads on videos outside YPP', official.ads]
+              : ['Expanded program eligibility', official.early],
+        ].map(([label, href]) => (
+          <a href={href} target="_blank" rel="noopener">
+            {label}
+            <ArrowUpRight size={16} />
+          </a>
+        ))}
+      </section>
+    </article>
+  </div>
+  <section class="wrap guides" id="guides">
+    <h2>{index > 3 ? 'Related tools' : 'Creator guides'}</h2>
+    <div class="grid">
+      {(index > 3 ? [1, 2, 3] : [4, 5, 6]).map((i) => (
+        <a href={path(i)}>
+          <BookOpen size={20} />
+          {pages[i].heading}
+          <ArrowRight size={18} />
+        </a>
+      ))}
+    </div>
+  </section>
+</Shell>

@@ -1,0 +1,110 @@
+---
+import {
+  ArrowRight,
+  Clipboard,
+  Search,
+  Link,
+  ShieldCheck,
+  Check,
+  BookOpen,
+  ArrowUpRight,
+  CalendarDays,
+  CirclePlay,
+} from '@lucide/astro'
+import { pages, path } from '../lib/pages'
+---
+
+<section class="hero">
+  <div aria-hidden="true" class="art">
+    <svg class="waves" viewBox="0 0 1440 490" preserveAspectRatio="none">
+      {Array.from({ length: 27 }, (_, n) => (
+        <path
+          d={`M-40 ${178 + 9 * n} C180 ${118 + n * 18} 210 ${485 - n * 6} 640 ${460 + n * 5} S1180 ${155 + n * 16} 1510 ${236 + n * 3}`}
+        />
+      ))}
+    </svg>
+    <img class="play" alt="" width="131" height="131" src="/art/play.webp" />
+    <img class="dollar" alt="" width="118" height="118" src="/art/dollar.webp" />
+    {Array.from({ length: 6 }, (_, n) => (
+      <svg class={'star s' + n} viewBox="0 0 20 20">
+        <path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z" />
+      </svg>
+    ))}
+  </div>
+  <div class="wrap center">
+    <a href={path(5) + '#the-february-2027-change'} class="notice">
+      <CalendarDays size={15} />
+      2027 YPP update <b></b> See what changes <ArrowRight size={14} />
+    </a>
+    <h1>
+      YouTube Monetization <em>Checker</em>
+    </h1>
+    <p class="lead">Check public monetization signals for any YouTube channel or video.</p>
+    <form id="checker" role="search" novalidate>
+      <div class="entry">
+        <Link size={23} />
+        <input
+          id="query"
+          aria-label="YouTube channel URL, video link, or handle"
+          placeholder="Paste a YouTube URL or @handle"
+          maxlength="1000"
+          autocapitalize="none"
+          spellcheck="false"
+          autocomplete="off"
+          required
+        />
+        <button type="button" id="paste" aria-label="Paste from clipboard">
+          <Clipboard size={17} />
+          <span>Paste</span>
+        </button>
+      </div>
+      <button type="submit" class="primary">
+        <Search size={20} stroke-width={2.4} />
+        <span>Check now</span>
+      </button>
+    </form>
+    <p id="issue" role="alert" hidden></p>
+    <div class="reasons">
+      <span>
+        <Check />
+        Free to use
+      </span>
+      <span>
+        <Check />
+        No sign-up
+      </span>
+      <span>
+        <ShieldCheck />
+        Public data only
+      </span>
+    </div>
+    <button id="sample" class="sample">
+      <CirclePlay size={17} />
+      View sample report
+    </button>
+    <noscript>Enable JavaScript to check a channel or video.</noscript>
+  </div>
+</section>
+<div class="wrap" id="report" aria-live="polite" tabindex="-1" hidden></div>
+<section class="wrap cards" id="tools">
+  <div class="row">
+    <h2>More creator tools</h2>
+    <a href="#guides">
+      <BookOpen size={17} />
+      Creator guides <ArrowRight size={16} />
+    </a>
+  </div>
+  <div class="grid">
+    {pages.slice(1, 4).map((item, n) => (
+      <a href={path(n + 1)} class={'tool tool' + n}>
+        <img width="80" height="80" src={'/art/' + item.icon + '.webp'} alt="" />
+        <ArrowUpRight size={20} />
+        <h3>{item.label}</h3>
+        <p>{item.blurb}</p>
+      </a>
+    ))}
+  </div>
+</section>
+<script>
+  import '../lib/checker'
+</script>

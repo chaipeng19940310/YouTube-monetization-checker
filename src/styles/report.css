@@ -1,0 +1,136 @@
+#report {
+  max-width: 960px;
+  border-radius: 21px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: clamp(18px, 4vw, 37px);
+  margin: 10px auto 45px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  outline: 0;
+}
+#report small {
+  color: var(--body);
+}
+#report h2 {
+  margin: 14px 0;
+}
+#report h3 {
+  font-size: 19px;
+  margin: 25px 0 12px;
+}
+#report a,
+.positive,
+.close,
+#report summary {
+  color: var(--teal);
+  font-weight: 600;
+}
+#report a:hover,
+.close:hover {
+  text-decoration: underline;
+}
+#report p {
+  margin: 7px 0;
+}
+#report summary {
+  padding: 10px 0;
+}
+#report details p {
+  white-space: pre-line;
+}
+#report .close {
+  float: right;
+  margin-left: 12px;
+  font-size: 14px;
+}
+.result-note {
+  background: var(--tint);
+  border-radius: 14px;
+  padding: 1px 23px 16px;
+  margin: 22px 0;
+}
+.result-note a {
+  display: inline-block;
+  margin-right: 22px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+#report dl,
+.channel,
+.upload {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.channel img {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+}
+#report dl {
+  margin: 10px 0;
+  justify-content: space-between;
+  background: var(--soft);
+  padding: 18px;
+  border-radius: 13px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+#report dd {
+  font-weight: 650;
+  margin: 0;
+}
+#report dt {
+  color: var(--body);
+  font-size: 13px;
+}
+.upload {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.upload img {
+  width: 150px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.upload > div {
+  flex: 1;
+}
+#report .upload dl {
+  width: 38%;
+  padding: 10px;
+  gap: 9px;
+}
+.upload p {
+  font-size: 13px;
+}
+.upload .extra {
+  flex-basis: 100%;
+}
+@media (max-width: 760px) {
+  #report .upload dl {
+    width: 100%;
+    margin: 0;
+  }
+  .upload img {
+    width: 104px;
+  }
+  #report dl div {
+    min-width: 40%;
+  }
+  #report .upload dl div {
+    min-width: 0;
+  }
+  #report .result-note {
+    padding: 1px 15px 12px;
+  }
+  .upload {
+    gap: 10px;
+  }
+  #report h2 {
+    clear: both;
+  }
+}
