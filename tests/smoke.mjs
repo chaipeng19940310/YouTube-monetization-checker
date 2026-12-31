@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { pages, path } from '../src/lib/pages.ts'
-const root = new URL(process.env.SITE_URL)
+import { siteOrigin } from '../src/lib/site.ts'
+
+function workerOrigin(file) {
+  const deployment = readFileSync(file, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .findLast((entry) => entry.type === 'deploy' && entry.worker_name === 'yt-monetization-checker')
+  const target = deployment?.targets.find((url) =>
+    /^https:\/\/yt-monetization-checker\.[a-z0-9-]+\.workers\.dev\/?$/.test(url),
+  )
+  assert.ok(target, 'Wrangler did not report a workers.dev URL for the expected Worker')
+  return target
+}
+
+const { SITE_URL } = process.env
+const root = new URL(SITE_URL || workerOrigin(process.argv[2]))
 assert.equal(root.protocol, 'https:')
 for (const i of pages.keys()) {
   const url = new URL(path(i), root)
@@ -8,8 +25,9 @@ for (const i of pages.keys()) {
   assert.equal(response.status, 200)
   const text = await response.text()
   assert.ok(text.includes(`<title>${pages[i].title.replaceAll('&', '&amp;')}`))
-  assert.ok(text.includes(`rel="canonical" href="${url.href}"`))
-  assert.ok(!text.includes('content="noindex"'))
+  const canonical = new URL(path(i), SITE_URL || siteOrigin)
+  assert.ok(text.includes(`rel="canonical" href="${canonical.href}"`))
+  assert.equal(text.includes('content="noindex"'), !SITE_URL, `Unexpected indexing policy for ${path(i)}`)
 }
 for (const [query, video] of [
   ['https://youtube.com/@smallishbeans', false],
@@ -27,4 +45,4 @@ for (const [query, video] of [
   assert.ok(data.channel?.id && data.uploads.length > 0)
   if (video) assert.equal(data.target.id, 'jNQXAC9IVRw')
 }
-console.log('Production pages, public channel and video verified.')
+console.log('Live pages, indexing policy, public channel and video verified.')

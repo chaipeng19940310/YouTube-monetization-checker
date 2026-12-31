@@ -10,11 +10,14 @@ Run `npm run verify` for type checks, unit tests, a static build and SEO validat
 
 ## Automatic deployment to the existing test Worker
 
-In Cloudflare, select the existing `yt-monetization-checker` Worker under **Workers & Pages → Settings → Builds → Connect**. Authorize only this GitHub repository. Choose `main` as the production branch, the repository root as the build directory, `npm run verify` as the build command, and `npx wrangler deploy` as the deploy command. Use Node 24.13 or newer. Disable other branch deployments unless you need them.
+The GitHub Actions workflow runs verification on pull requests and pushes to `main`. Only verified commits on `main` can deploy. Use one publisher per Worker. If a Cloudflare Workers Builds trigger is already connected to this repository, disconnect it before enabling this workflow.
 
-Keep `YOUTUBE_API_KEY` in the Worker's **Settings → Variables and Secrets** as a runtime Secret. Workers Builds does not need a copy in its build environment. While testing, leave `SITE_URL` unset so that the HTML includes `noindex`. Anyone with the link can still reach the Worker unless you enable Cloudflare Access.
+1. Keep `YOUTUBE_API_KEY` in the existing `yt-monetization-checker` Worker's **Settings → Variables and Secrets** as a runtime Secret. Wrangler checks for it on deploy. Do not put the YouTube key in GitHub.
+2. Create a [Cloudflare deployment token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) with Workers Scripts edit access for the target account. Use a dedicated token and restrict its scope to that account.
+3. In GitHub under **Settings → Secrets and variables → Actions**, save `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets. Leave the repository variable `SITE_URL` unset while testing. Test builds include `noindex` and use the planned canonical domain. Anyone with the workers.dev URL can access them.
+4. Push to `main` or run the workflow manually on `main`. Check the deployment and live verification steps in Actions. Confirm the commit SHA under Cloudflare **Deployments**.
 
-Check the deployed commit under **Deployments** after a push. GitHub verification and Cloudflare Builds run independently. A green GitHub check alone does not prove deployment. Use only one publisher for this Worker. When using Workers Builds, leave GitHub deployment secrets unset.
+If both secrets are absent, push checks run without publishing. Incomplete credentials or a manual main run without credentials fail the settings check. After a deployment, the workflow checks seven live pages, their indexing directives and real YouTube channel and video lookups. A failed live check occurs after publication. Investigate and roll back through Cloudflare if necessary.
 
 ## Publish to the custom domain
 
@@ -22,22 +25,9 @@ The intended origin is https://ytmonetizationchecker.org. The Worker name is `yt
 
 The [YouTube API branding guidelines](https://developers.google.com/youtube/terms/branding-guidelines#requirements) explicitly restrict “YT” in an app name. Resolve the branding conflict before launching with the API. The display name and default origin live in `src/lib/site.ts`. Refresh `public/social.png` after a name change.
 
-With Workers Builds, set the production `SITE_URL` as a **build** variable only when the HTTPS domain is ready. Trigger a new build to update the canonical URLs and indexing directives.
+When the custom domain is ready, set the GitHub Actions repository variable `SITE_URL` to the public HTTPS origin and deploy again. Check the public site, register it in Search Console and Bing Webmaster Tools and submit /sitemap.xml.
 
-### Alternative publisher for production only
-
-If using GitHub Actions for deployment instead of Workers Builds, disconnect the Workers Builds trigger first. In the GitHub repository, open **Settings → Secrets and variables → Actions**.
-
-| Type | Name | Purpose |
-| --- | --- | --- |
-| Variable | SITE_URL | Public HTTPS origin, `https://ytmonetizationchecker.org` |
-| Secret | CLOUDFLARE_ACCOUNT_ID | Target account |
-| Secret | CLOUDFLARE_API_TOKEN | Cloudflare Worker deployment token scoped to that account |
-| Secret | YOUTUBE_API_KEY | A Google project key restricted to YouTube Data API v3, for server use |
-
-Push to main or run the workflow from the Actions tab. Verification runs on PRs. Publishing skips when configuration is absent. The workflow uploads the YouTube key as a Worker secret, then verifies all seven primary pages and two real lookups. A smoke-test failure after publishing needs investigation and may require a rollback via Cloudflare. Check the public domain, register the verified site in Search Console and Bing Webmaster Tools and submit /sitemap.xml once you have access.
-
-For direct deployment, set SITE_URL during the build, authenticate Wrangler, set the Worker secret and run `npx wrangler deploy`. Verify with `node tests/smoke.mjs` using the same SITE_URL. Builds without SITE_URL use the planned canonical origin and include noindex. Never use that output for production.
+For a manual release, use the same `SITE_URL` during the build and when running `node tests/smoke.mjs`. For a manual test deployment, leave it unset, run `WRANGLER_OUTPUT_FILE_PATH=/tmp/deploy.jsonl npx wrangler deploy --keep-vars`, then run `node tests/smoke.mjs /tmp/deploy.jsonl`.
 
 ## Content and data
 

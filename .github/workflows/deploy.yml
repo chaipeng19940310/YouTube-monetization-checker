@@ -36,21 +36,35 @@ jobs:
           trap 'kill "$worker" || true' EXIT
           curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4322/ -o /dev/null
           npm run test:browser
-      - name: Publish the verified main branch to Cloudflare
+      - name: Check Cloudflare deployment settings
+        id: settings
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          HAS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [[ "$HAS_ACCOUNT" == true && "$HAS_TOKEN" == true ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "### Verified only · Cloudflare deployment skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Set both CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in repository Actions secrets, then run the workflow on main." >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$HAS_ACCOUNT" != "$HAS_TOKEN" || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              echo "::error::Cloudflare deployment settings are incomplete."
+              exit 1
+            fi
+            echo "::warning::Cloudflare publishing is not configured. No deployment was made."
+          fi
+      - name: Deploy the verified main branch to Cloudflare
+        if: steps.settings.outputs.ready == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.jsonl
         run: |
-          if [[ -z "$SITE_URL" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" || -z "$YOUTUBE_API_KEY" ]]; then
-            echo "::warning::Build verified. Publishing skipped because the URL or deployment secrets are missing."
-            echo "### Deployment skipped · Set SITE_URL and all three secrets, then rerun." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          umask 077
-          file="$RUNNER_TEMP/worker-secrets.json"
-          trap 'rm -f "$file"' EXIT
-          node -e "process.stdout.write(JSON.stringify({YOUTUBE_API_KEY:process.env.YOUTUBE_API_KEY}))" > "$file"
-          npx wrangler deploy --secrets-file "$file"
-          node tests/smoke.mjs
+          ./node_modules/.bin/wrangler deploy --keep-vars --message "GitHub ${GITHUB_SHA}"
+          echo "### Cloudflare deployed · ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify deployed pages and real YouTube queries
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          node tests/smoke.mjs "$RUNNER_TEMP/deploy.jsonl"
+          echo "Live pages, channel and video lookups passed." >> "$GITHUB_STEP_SUMMARY"
