@@ -134,3 +134,232 @@
     clear: both;
   }
 }
+#report .channel {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#report .channel small {
+  font-size: 14px;
+}
+#report .channel img[hidden],
+#report .upload img[hidden] {
+  display: none;
+}
+#report .upload a:has(img[hidden]) {
+  display: none;
+}
+.evidence {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  border-block: 1px solid var(--line);
+  margin: 20px 0;
+  padding-block: 19px;
+}
+.evidence > div {
+  min-width: 0;
+}
+.evidence > div + div {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+#report .evidence h3,
+#report .eyebrow {
+  display: block;
+  margin: 0 0 4px;
+  font:
+    700 12px/1.5 Inter,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--body);
+}
+.evidence strong {
+  font:
+    750 19px/1.3 Jakarta,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.evidence p,
+.evidence a,
+.evidence summary,
+.view-chart p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+#report .evidence summary {
+  padding: 4px 0;
+}
+.evidence ul {
+  padding-left: 16px;
+}
+.takeaway {
+  margin-top: 18px;
+  padding: 21px 24px;
+  background: var(--tint);
+  border-radius: 16px;
+}
+#report .takeaway .eyebrow {
+  color: var(--teal);
+}
+#report .takeaway h3 {
+  font-size: clamp(20px, 2.8vw, 25px);
+  margin: 6px 0;
+}
+#report .takeaway p {
+  color: var(--ink);
+}
+.takeaway small,
+.view-chart small,
+.study-row small {
+  display: block;
+  font-size: 13px;
+}
+#report .performance h3,
+#report .study > h3 {
+  margin: 28px 0 5px;
+  font-size: 22px;
+}
+#report .performance dl {
+  margin: 14px 0 20px;
+}
+#report .performance dd {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.view-chart h4 {
+  margin: 10px 0 14px;
+}
+.view-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(80px, auto);
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  margin: 9px 0;
+}
+.view-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.view-track {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.view-track span {
+  background: var(--teal);
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.view-row + .view-row .view-track span {
+  background: #6497cb;
+}
+#report .view-row + p {
+  margin-top: 14px;
+}
+.study-row {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+}
+.study-row > span {
+  display: grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--tint);
+  border-radius: 50%;
+  color: var(--teal);
+}
+.study-row > div {
+  min-width: 0;
+}
+#report .study-row p {
+  margin: 3px 0 0;
+  font-size: 14px;
+}
+.study-row small {
+  margin-top: 3px;
+}
+.pilot {
+  background: var(--soft);
+  padding: 20px 24px;
+  border-radius: 14px;
+  margin-top: 10px;
+}
+#report .pilot h3 {
+  margin: 0 0 10px;
+}
+.pilot li + li {
+  margin-top: 8px;
+}
+.pilot li::marker {
+  color: var(--teal);
+  font-weight: 700;
+}
+.pilot ol {
+  padding-left: 21px;
+}
+#report .pilot p {
+  margin: 12px 0 0;
+}
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+@media (max-width: 680px) {
+  .evidence {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 14px 0;
+    padding: 14px 0;
+  }
+  .evidence > div + div {
+    padding: 0;
+    border: none;
+  }
+  .evidence strong {
+    font-size: 17px;
+  }
+  #report .evidence p {
+    margin: 4px 0;
+  }
+  .takeaway,
+  .pilot {
+    padding: 16px;
+  }
+  .study-row {
+    gap: 9px;
+  }
+  .view-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    margin: 14px 0;
+  }
+  .view-row .view-track {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 9px;
+  }
+  #report .performance dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
+    gap: 12px;
+  }
+  #report .performance dd {
+    font-size: 17px;
+  }
+  #report .close {
+    font-size: 12px;
+  }
+}

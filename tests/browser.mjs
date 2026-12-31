@@ -97,7 +97,12 @@ try {
       timestamp: '2026-12-31',
       channel: { name: 'Test channel', id: 'test', date: '2026-10-01' },
       target: req.postDataJSON().query.includes(id) ? item : undefined,
-      uploads: Array(20).fill(item),
+      uploads: Array.from({ length: 20 }, (_, i) => ({
+        ...item,
+        id: 'video' + String(i).padStart(6, '0'),
+        views: String(i + 1),
+        paid: i === 3,
+      })),
     }
     await r.fulfill({ json: result })
   })
@@ -109,6 +114,11 @@ try {
     const report = await page.locator('#report').innerText()
     assert.match(report, /Not publicly verifiable/)
     assert.match(report, /Paid promotion declared/)
+    assert.match(report, /1 of 20 with a declaration/)
+    assert.match(report, /Worth a low-cost trial/)
+    assert.equal(await page.locator('.study-row').count(), 3)
+    assert.equal(await page.locator('.view-row strong').last().textContent(), '10')
+    assert.equal(await page.locator('.pilot ol li').count(), 3)
     assert.match(report, /A <script> tag/)
     assert.match(report, /Unavailable/)
     if (q.includes(id)) assert.match(report, /Blocked in GB/)

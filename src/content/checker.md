@@ -39,7 +39,9 @@ A missing declaration leaves the relationship unresolved. Creators may sell cour
 
 The recent uploads section shows individual titles, publication dates, durations and available public counts. Open a title to inspect the original. Pay attention to what the viewer came for. A product review, a setup tutorial and a short giveaway can all feature the same device while attracting different audiences.
 
-One useful exercise is to pick three uploads with a similar promise. For a photography channel, that might be three low light lens tests. Check whether each includes a disclosure and how long each has been available. A video published last year has had much longer to accumulate views than one published yesterday.
+The YouTube monetization checker shows two sets of averages. The first uses available public view counts from up to 20 recent uploads. The second compares videos published 7 to 90 days ago. Both use lifetime views at the time of your check. Removing the most viewed video shows how much one hit changes the average.
+
+Our trial suggestions use at least five videos in that date range. If one draws more views than all the others combined, study it before spending. Check the lengths and topics of the linked examples. A short clip and a full tutorial can reach very different audiences.
 
 ## A sample report in practice
 
