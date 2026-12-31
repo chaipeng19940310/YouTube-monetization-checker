@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pages, path } from '../src/lib/pages.ts'
-import { siteOrigin } from '../src/lib/site.ts'
+import { privacyVersion, siteName, siteOrigin } from '../src/lib/site.ts'
 
 function workerOrigin(file) {
   const deployment = readFileSync(file, 'utf8')
@@ -30,6 +30,8 @@ for (const i of pages.keys()) {
     assert.equal(response.headers.get('x-build-revision'), EXPECTED_REVISION.slice(0, 12))
   }
   const text = await response.text()
+  assert.ok(text.includes(`property="og:site_name" content="${siteName}"`))
+  if (!i) assert.ok(text.includes('id="consent"'))
   assert.ok(text.includes(`<title>${pages[i].title.replaceAll('&', '&amp;')}`))
   const canonical = new URL(path(i), SITE_URL || siteOrigin)
   assert.ok(text.includes(`rel="canonical" href="${canonical.href}"`))
@@ -39,13 +41,23 @@ const lookups = [
   ['channel', 'https://youtube.com/@smallishbeans'],
   ['video', 'https://www.youtube.com/watch?v=jNQXAC9IVRw', 'jNQXAC9IVRw'],
 ]
+const missing = await fetch(new URL('/api/check', root), {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ query: '@test' }),
+  redirect: 'error',
+  signal: AbortSignal.timeout(15000),
+})
+assert.equal(missing.status, 403)
+assert.match(await missing.text(), /Privacy Policy/)
+console.log('Unacknowledged lookup refused')
 if (SHORTS_VIDEO_ID)
   lookups.push(['Shorts', 'https://www.youtube.com/shorts/' + SHORTS_VIDEO_ID, SHORTS_VIDEO_ID])
 for (const [kind, query, id] of lookups) {
   const result = await fetch(new URL('/api/check', root), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query }),
+    body: JSON.stringify({ query, acceptedPolicy: privacyVersion }),
     redirect: 'error',
     signal: AbortSignal.timeout(22000),
   })

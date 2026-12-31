@@ -75,16 +75,60 @@ import { pages, path } from '../lib/pages'
       </span>
       <span>
         <ShieldCheck />
-        Public data only
+        Public YouTube data
       </span>
     </div>
-    <button id="sample" class="sample">
-      <CirclePlay size={17} />
-      View sample report
-    </button>
+    <div class="checker-links">
+      <button id="sample" class="sample">
+        <CirclePlay size={17} />
+        View sample report
+      </button>
+      <a href="/privacy/" target="_blank" rel="noopener">
+        Privacy Policy
+      </a>
+    </div>
     <noscript>Enable JavaScript to check a channel or video.</noscript>
   </div>
 </section>
+<dialog id="consent" aria-labelledby="consent-title" aria-describedby="consent-data">
+  <div class="consent-heading">
+    <ShieldCheck size={23} />
+    <h2 id="consent-title">Before you check</h2>
+  </div>
+  <p id="consent-data">
+    Our server looks up the public ID, handle or username through YouTube API Services.
+    Google may receive your IP address when thumbnails load.{' '}
+    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+      Google Privacy Policy
+    </a>
+  </p>
+  <p>
+    By selecting <strong>Agree &amp; check</strong>, you agree to our{' '}
+    <a href="/privacy/" target="_blank" rel="noopener">
+      Privacy Policy
+    </a>
+    ,{' '}
+    <a href="/terms/" target="_blank" rel="noopener">
+      Terms of Use
+    </a>{' '}
+    and the{' '}
+    <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
+      YouTube Terms of Service
+    </a>
+    .
+  </p>
+  <p class="consent-memory">
+    This browser can remember your choice. You can reset it on the Privacy Policy page.
+  </p>
+  <div class="consent-actions">
+    <button type="button" id="cancel-check">
+      Cancel
+    </button>
+    <button type="button" id="agree-check" class="primary">
+      Agree &amp; check
+    </button>
+  </div>
+</dialog>
 <div class="wrap" id="report" aria-live="polite" tabindex="-1" hidden></div>
 <section class="wrap cards" id="tools">
   <div class="row">

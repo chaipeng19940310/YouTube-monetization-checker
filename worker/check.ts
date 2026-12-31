@@ -1,4 +1,5 @@
 import { parse, type Target, type Report, type Video } from '../src/lib/youtube.ts'
+import { privacyVersion } from '../src/lib/site.ts'
 type Config = { YOUTUBE_API_KEY?: string }
 type ApiItem = {
   id: string
@@ -131,9 +132,17 @@ export async function check(
   if (!req.headers.get('content-type')?.startsWith('application/json'))
     return json({ error: 'Expected JSON.' }, 415)
   if (Number(req.headers.get('content-length')) > 4096) return json({ error: 'Link too long.' }, 413)
-  const data = (await req.json().catch(() => null)) as { query?: unknown } | null
+  const data = (await req.json().catch(() => null)) as {
+    query?: unknown
+    acceptedPolicy?: unknown
+  } | null
   const t = typeof data?.query === 'string' ? parse(data.query) : null
   if (!t) return json({ error: 'Enter a YouTube channel or video URL, channel ID, or @handle.' }, 400)
+  if (data?.acceptedPolicy !== privacyVersion)
+    return json(
+      { error: 'Reload the checker and agree to the current Privacy Policy before checking.' },
+      403,
+    )
   if (!env.YOUTUBE_API_KEY)
     return json(
       {

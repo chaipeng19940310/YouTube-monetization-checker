@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { eligibility, watch, rpm } from '../src/lib/rules.ts'
 import { lookup, check } from '../worker/check.ts'
 import { parse } from '../src/lib/youtube.ts'
+import { privacyVersion } from '../src/lib/site.ts'
 
 const before = '2027-01-31',
   after = '2027-02-01'
@@ -153,7 +154,7 @@ test('no silent sample data or accidental key disclosure', async () => {
     new Request('https://test.example/api/check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query, acceptedPolicy: privacyVersion }),
     })
   assert.equal((await check(request('@channel'), {})).status, 503)
   assert.equal((await check(request('wrong'), {})).status, 400)

@@ -15,7 +15,7 @@ Copy the link from YouTube using Share, then Copy link. On a desktop you can als
 - **Shorts link.** Copy the link to the individual Short. A channel’s Shorts tab points to a collection and does not identify the specific clip you watched.
 - **Channel ID.** An ID starting with UC is useful when two creators share a display name or a handle has changed. Copy the entire identifier, including capital letters.
 
-Paste your selection and press **Check now**. The YouTube monetization checker resolves the address, requests public information and opens the report on this page. Look at the returned channel name and ID before drawing conclusions. A fan account can use a familiar name and publish clips featuring the original creator.
+Paste your selection and press **Check now**. On your first check, review the privacy notice and choose **Agree & check** to continue. The YouTube monetization checker requests public information and opens the report on this page. Look at the returned channel name and ID before drawing conclusions. A fan account can use a familiar name and publish clips featuring the original creator.
 
 If a colleague sent you a timestamped video, you can keep the timestamp in the address. The report covers the whole upload. It cannot tell you at which second a sponsorship segment starts or how long an ad appeared for another viewer.
 

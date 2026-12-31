@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
+import { privacyVersion } from '../src/lib/site.ts'
 
 // Run the real Worker fetch implementation. Only the remote Google service is simulated.
 test('workerd can query YouTube and never forwards the API key through a redirect', async (t) => {
@@ -28,15 +29,25 @@ test('workerd can query YouTube and never forwards the API key through a redirec
     }),
   )
   t.after(() => runtime.dispose())
-  const submit = (query) =>
+  const submit = (query, acceptedPolicy = privacyVersion) =>
     runtime.dispatchFetch('https://test.example/api/check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query, acceptedPolicy }),
     })
+  const missing = await runtime.dispatchFetch('https://test.example/api/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: '@test' }),
+  })
+  assert.equal(missing.status, 403)
+  assert.match(await missing.text(), /Privacy Policy/)
+  assert.equal(calls.length, 0)
   const byChannel = await submit('@test')
   assert.equal(byChannel.status, 200)
   assert.equal((await byChannel.json()).channel.id, channel.id)
+  assert.equal((await submit('@test', 'outdated')).status, 403)
+  assert.equal(calls.length, 1)
   const byVideo = await submit('https://youtube.com/shorts/' + video.id)
   assert.equal(byVideo.status, 200)
   assert.equal((await byVideo.json()).target.id, video.id)

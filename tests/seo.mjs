@@ -13,6 +13,15 @@ const open = (p) => load(readFileSync('dist' + p + 'index.html', 'utf8'))
 const { SITE_URL } = loadEnv('production', process.cwd(), 'SITE_URL')
 const base = new URL(SITE_URL || siteOrigin)
 const home = open('/')
+assert.equal(siteName, 'Monetization Checker')
+assert.equal(siteOrigin, 'https://ytmonetizationchecker.org')
+for (const route of ['/', '/privacy/', '/terms/']) {
+  const $ = open(route)
+  assert.doesNotMatch($.html(), /YT Monetization Checker/)
+  assert.equal($('header .brand').text().trim(), siteName)
+  assert.equal($('footer .brand').text().trim(), siteName)
+  assert.equal($('meta[property="og:site_name"]').attr('content'), siteName)
+}
 // Compare with the approved copy independently of the live metadata.
 assert.deepEqual(
   [home('title').text(), home('meta[name=description]').attr('content'), home('h1').text()],

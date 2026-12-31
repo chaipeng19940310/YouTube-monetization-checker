@@ -1,4 +1,4 @@
-# YT Monetization Checker
+# Monetization Checker
 
 English creator tools built with Astro and TypeScript. Cloudflare Workers serves static assets and the public YouTube Data API v3 bridge. No database, OAuth, ad trackers or private income inference.
 
@@ -20,13 +20,15 @@ To verify the published test build, set `PREVIEW_URL` to the Worker's HTTPS orig
 
 The intended origin is https://ytmonetizationchecker.org. The Worker name is `yt-monetization-checker`. After registering the domain, connect the zone to Cloudflare and bind the apex hostname to the Worker under **Settings → Domains & Routes → Custom Domain**. Verify DNS and HTTPS before running the production smoke test. Setting the canonical URL alone does not configure DNS.
 
-The [YouTube API branding guidelines](https://developers.google.com/youtube/terms/branding-guidelines#requirements) explicitly restrict “YT” in an app name. Resolve the branding conflict before launching with the API. The display name and default origin live in `src/lib/site.ts`. Refresh `public/social.png` after a name change.
+The display name and default origin live in `src/lib/site.ts`. Keep the brand distinct from the homepage title and the Worker identifier. Refresh `public/social.png` after a name change. The two “Developed with YouTube” PNGs and the small red 14px icon are unmodified files from the [YouTube API branding guidelines](https://developers.google.com/youtube/terms/branding-guidelines#downloads). Use the light artwork on dark backgrounds and vice versa.
 
 When the custom domain is ready, set the Workers Builds build variable `SITE_URL` to the public HTTPS origin and deploy again. Check the public site, register it in Search Console and Bing Webmaster Tools and submit /sitemap.xml.
 
 For a manual release, use the same `SITE_URL` during the build and when running `node tests/smoke.mjs`. For a manual test deployment, leave it unset, run `WRANGLER_OUTPUT_FILE_PATH=/tmp/deploy.jsonl npx wrangler deploy --keep-vars`, then run `node tests/smoke.mjs /tmp/deploy.jsonl`.
 
 ## Content and data
+
+Before a live check the browser requests explicit agreement and saves only the policy version for this choice. Reset it on /privacy/. The Worker checks the version sent with each lookup before reading a cached report or contacting YouTube. This is a client declaration, not authentication. Update `privacyVersion` in `src/lib/site.ts` and the displayed policy date together when data use changes.
 
 TDH and permanent paths live in src/lib/pages.ts. Only change published metadata after reviewing search data and obtaining approval. The SEO audit counts article text including headings and tables, excluding the shared source box, navigation and templates. Density equals exact phrase occurrences times words in the phrase divided by article words. Search rankings are not guaranteed.
 

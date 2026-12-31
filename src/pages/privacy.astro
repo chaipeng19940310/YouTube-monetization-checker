@@ -8,14 +8,21 @@ import { siteName } from '../lib/site'
   description={`How ${siteName} processes YouTube links, public data and calculator inputs.`}
 >
   <article class="wrap" style="max-width:750px;padding-block:60px">
-    <h1>Privacy</h1>
+    <h1>Privacy Policy</h1>
     <p>Last updated December 31, 2026</p>
+    <p><a href="#choices">Manage your privacy choice</a></p>
     <h2>What a check sends</h2>
     <p>
-      {siteName} uses YouTube API Services. When you press Check now, the link or handle is sent to our
-      server. We extract the public identifier and request public channel and video information from
-      YouTube. We do not ask for your Google credentials, request access to private analytics or publish
-      your query history. Please submit only public links.
+      {siteName} uses YouTube API Services. Your browser checks the link and removes tracking parameters
+      before sending a public video or channel ID, handle or username to our server. We ask for your
+      agreement before the first live check. Canceling sends no lookup request. The sample report is a
+      fixed example you can read without running a check.
+    </p>
+    <p>
+      Our server uses the identifier to request public information from the YouTube Data API. This
+      includes channel details, recent uploads, video descriptions, thumbnails, public counts and paid
+      promotion disclosures. Your browser uses this information to compare views and suggest what to test.
+      We do not ask for Google credentials or access to private analytics.
     </p>
     <p>
       Cloudflare processes connection details including your IP address to deliver and secure the site and
@@ -23,6 +30,17 @@ import { siteName } from '../lib/site'
       We do not maintain a personal search history. Infrastructure providers may keep security logs under
       their own retention policies.
     </p>
+    <h2 id="choices">Your privacy choice</h2>
+    <p>
+      When you choose Agree &amp; check, we save the policy version in this browser’s local storage. We do
+      not store your query with that choice. Resetting it stops future live checks until you agree again.
+      It cannot undo requests already sent. If storage is unavailable, we ask for each check. We also ask
+      again when the policy changes.
+    </p>
+    <p id="consent-state" role="status"></p>
+    <button id="forget-consent" type="button" hidden>
+      Reset consent
+    </button>
     <h2>Your device</h2>
     <p>
       The calculators work locally. Your entries are not submitted to us. The theme button saves a display
@@ -31,9 +49,12 @@ import { siteName } from '../lib/site'
     </p>
     <h2>Other services</h2>
     <p>
-      When a report loads thumbnails your browser may contact Google image servers. Opening a source link
-      takes you to the linked service. Read the{' '}
-      <a href="https://policies.google.com/privacy">Google Privacy Policy</a>,{' '}
+      When a report loads thumbnails, your browser may send your IP address and browser information to
+      Google image servers. We do not serve third-party ads. Opening a source link takes you to the linked
+      service. We do not connect to your Google account. You can review any apps with access to your
+      account in{' '}
+      <a href="https://security.google.com/settings/security/permissions">Google security settings</a>.
+      Read the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>,{' '}
       <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and{' '}
       <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
     </p>
@@ -48,3 +69,21 @@ import { siteName } from '../lib/site'
     </p>
   </article>
 </Shell>
+<script>
+  import { forgetConsent, hasConsent, onConsentChange } from '../lib/consent'
+
+  const reset = document.querySelector<HTMLButtonElement>('#forget-consent')!
+  const state = document.getElementById('consent-state')!
+  function sync() {
+    reset.hidden = !hasConsent()
+    state.textContent = reset.hidden
+      ? 'No agreement to the current policy is saved in this browser.'
+      : 'You agreed to the current policy in this browser.'
+  }
+  reset.onclick = () => {
+    if (forgetConsent()) sync()
+    else state.textContent = 'Unable to reset. Clear site data in your browser settings.'
+  }
+  sync()
+  onConsentChange(sync)
+</script>

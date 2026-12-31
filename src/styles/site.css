@@ -505,12 +505,94 @@ em {
   height: 16px;
   stroke-width: 2.4px;
 }
-.sample {
-  gap: 7px;
+.inner .sample {
+  margin: 21px auto 0;
   color: var(--teal);
   font-weight: 600;
   font-size: 14px;
-  margin: 21px auto 0;
+}
+.checker-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 16px;
+}
+.sample {
+  gap: 7px;
+  min-height: 34px;
+}
+.checker-links a {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+#consent {
+  color: var(--ink);
+  background: var(--bg);
+  padding: clamp(18px, 5vw, 30px);
+  width: min(468px, 92vw);
+  max-height: 90dvh;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 70px #0b23363d;
+  font-size: 15px;
+  overscroll-behavior: contain;
+}
+#consent::backdrop {
+  background: #07192585;
+}
+html:has(#consent[open]) {
+  overflow: hidden;
+}
+.consent-heading,
+.consent-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.consent-heading svg,
+#consent a {
+  color: var(--teal);
+}
+.consent-heading h2 {
+  font-size: clamp(19px, 5vw, 24px);
+}
+#consent p {
+  margin-top: 16px;
+}
+#consent strong {
+  color: var(--ink);
+}
+#consent a,
+.checker-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.consent-memory {
+  font-size: 13px;
+}
+.consent-actions {
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+.consent-actions button {
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 15px;
+  border-radius: 11px;
+}
+#cancel-check,
+#forget-consent {
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+#forget-consent {
+  padding: 8px 16px;
+  border-radius: 10px;
 }
 .sample:hover,
 .row a:hover {
@@ -1040,9 +1122,21 @@ footer {
   .reasons span {
     gap: 4px;
   }
-  .sample {
-    margin-top: 17px;
+  .checker-links {
+    margin-top: 12px;
     font-size: 13px;
+    column-gap: 10px;
+  }
+  .checker-links a {
+    padding-left: 10px;
+  }
+  .consent-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 8px;
+  }
+  .consent-actions button {
+    padding: 0 6px;
   }
   h2 {
     font-size: 23px;

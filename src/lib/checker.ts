@@ -1,6 +1,8 @@
 import { review, seconds, type Review } from './review.ts'
 import { parse, type Video, type Report } from './youtube.ts'
 import { path, studio } from './pages'
+import { hasConsent, onConsentChange, rememberConsent } from './consent'
+import { privacyVersion } from './site'
 import '../styles/report.css'
 const form = document.querySelector<HTMLFormElement>('#checker')!
 const query = form.querySelector('input')!
@@ -9,6 +11,8 @@ const paste = form.querySelector<HTMLButtonElement>('#paste')!
 const issue = document.getElementById('issue')!
 const report = document.getElementById('report')!
 const sample = document.querySelector<HTMLButtonElement>('#sample')!
+const consent = document.querySelector<HTMLDialogElement>('#consent')!
+let activeCheck: AbortController | undefined
 const number = new Intl.NumberFormat('en-US')
 const count = (n?: string) => (n === undefined ? 'Unavailable' : number.format(Number(n)))
 const date = (t: string) =>
@@ -119,6 +123,30 @@ function start(label: string, title: string) {
     query.focus()
   }
   report.replaceChildren(close, el('small', label), el('h2', title))
+}
+
+function dataSource(url: string, isVideo: boolean) {
+  const source = el('div', '', 'data-source')
+  const badge = link('', url)
+  badge.setAttribute('aria-label', 'Developed with YouTube · Open original on YouTube')
+  for (const color of ['dark', 'light']) {
+    const logo = el('img', '', 'logo-' + color)
+    logo.src = '/developed-with-youtube-sentence-case-' + color + '.png'
+    logo.alt = ''
+    logo.width = 280
+    logo.height = 100
+    badge.append(logo)
+  }
+  const text = el('div')
+  text.append(
+    link(isVideo ? 'View video on YouTube ↗' : 'View channel on YouTube ↗', url),
+    el(
+      'small',
+      'Counts and disclosures come from the YouTube Data API. Comparisons and advice are ours.',
+    ),
+  )
+  source.append(text, badge)
+  return source
 }
 function status() {
   const panel = el('div', '', 'result-note')
@@ -445,17 +473,17 @@ function draw(data: Report) {
   const c = data.channel,
     v = data.target
   const r = review(data)
-  start(
-    (v ? 'Video' : 'Channel') + ' report · YouTube Data API · ' + new Date(data.timestamp).toUTCString(),
-    v?.title ?? c.name,
-  )
+  const retrieved =
+    date(data.timestamp) + ' · ' + new Date(data.timestamp).toISOString().slice(11, 16) + ' UTC'
+  start((v ? 'Video' : 'Channel') + ' report · YouTube Data API · ' + retrieved, v?.title ?? c.name)
+  const channelURL = 'https://www.youtube.com/channel/' + encodeURIComponent(c.id)
   const head = el('div', '', 'channel')
   head.append(
     image(c.thumb),
-    link(c.name + ' ↗', 'https://www.youtube.com/channel/' + encodeURIComponent(c.id)),
+    link(v ? c.name + ' ↗' : 'Open channel on YouTube ↗', channelURL),
     el('small', count(c.subs) + ' subscribers'),
   )
-  report.append(head, takeaway(r), disclosures(r, v))
+  report.append(head, takeaway(r), disclosures(r, v), dataSource(v ? videoURL(v.id) : channelURL, !!v))
   if (v) report.append(el('h3', 'Selected video'), video(v, true))
   report.append(comparison(r), study(r))
   report.append(
@@ -476,14 +504,14 @@ function draw(data: Report) {
   const owner = el('p', '', 'owner')
   owner.append(link('My channel · Open Studio → Earn ↗', studio), link('Check eligibility →', path(1)))
   report.append(info, owner, el('h3', 'Recent public uploads'))
+  const uploadsSource = el('p', '', 'uploads-source')
+  uploadsSource.append(
+    link('View channel on YouTube ↗', channelURL),
+    ' · Up to 20 public uploads from the YouTube Data API. Missing counts are excluded.',
+  )
+  report.append(uploadsSource)
   if (!r.videos.length) report.append(el('p', 'No public uploads were returned.'))
   for (const item of r.videos) report.append(video(item))
-  report.append(
-    el(
-      'p',
-      'Source · YouTube Data API. Up to 20 recent public uploads. Missing counts are excluded. The testing advice is our own.',
-    ),
-  )
   reveal()
 }
 sample.onclick = () => {
@@ -492,7 +520,7 @@ sample.onclick = () => {
   report.append(
     el(
       'p',
-      'This editorial example covers two disclosures observed in December 2026. Run a live check above for a recent comparison.',
+      'This is an editorial example using two YouTube videos reviewed in December 2026. The links below open the originals on YouTube. Run a live check for current data.',
     ),
   )
   status()
@@ -541,38 +569,68 @@ query.oninput = () => {
   report.hidden = true
   query.removeAttribute('aria-invalid')
 }
-form.onsubmit = async (event) => {
+form.onsubmit = (event) => {
   event.preventDefault()
+  if (!consent.open) void runCheck(false)
+}
+document.getElementById('cancel-check')!.onclick = () => consent.close()
+document.getElementById('agree-check')!.onclick = () => {
+  if (!consent.open) return
+  consent.close()
+  rememberConsent()
+  void runCheck(true)
+}
+onConsentChange(() => {
+  if (hasConsent()) return
+  activeCheck?.abort()
+  if (report.querySelector('.data-source')) {
+    report.hidden = true
+    report.replaceChildren()
+  }
+})
+async function runCheck(justAgreed: boolean) {
   if (submit.disabled) return
   report.hidden = issue.hidden = true
-  if (!parse(query.value)) {
+  const target = parse(query.value)
+  if (!target) {
     query.focus()
     query.setAttribute('aria-invalid', 'true')
     error('Enter a valid YouTube channel or video link, channel ID or @handle.')
     return
   }
+  if (!justAgreed && !hasConsent()) {
+    consent.showModal()
+    return
+  }
+  // Preserve the legacy /user/ route while discarding pasted tracking and playlist parameters.
+  const identifier = target.kind === 'user' ? 'https://www.youtube.com/user/' + target.id : target.id
   const busy = (active: boolean) => {
     submit.disabled = paste.disabled = sample.disabled = query.readOnly = active
     submit.querySelector('span')!.textContent = active ? 'Checking…' : 'Check now'
     form.setAttribute('aria-busy', String(active))
   }
   busy(true)
+  const controller = new AbortController()
+  activeCheck = controller
   try {
     const response = await fetch('/api/check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: query.value.trim() }),
-      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ query: identifier, acceptedPolicy: privacyVersion }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
     })
     const result = await response.json()
+    if (controller.signal.aborted) return
     if (!response.ok) {
       error(result.error || 'Could not check this link. Try again later.')
       return
     }
     draw(result)
   } catch {
-    error('Unable to reach the checker. Check your connection and try again.')
+    if (!controller.signal.aborted)
+      error('Unable to reach the checker. Check your connection and try again.')
   } finally {
+    activeCheck = undefined
     busy(false)
   }
 }
