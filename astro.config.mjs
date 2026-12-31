@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config'
 import { loadEnv } from 'vite'
+import { siteOrigin } from './src/lib/site.ts'
 const { SITE_URL, YOUTUBE_API_KEY } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), '')
 if (SITE_URL) {
   const origin = new URL(SITE_URL)
@@ -7,7 +8,7 @@ if (SITE_URL) {
     throw new Error('SITE_URL must be the public HTTPS origin.')
 }
 export default defineConfig({
-  site: SITE_URL || 'http://localhost:4321',
+  site: SITE_URL || siteOrigin,
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   integrations: [

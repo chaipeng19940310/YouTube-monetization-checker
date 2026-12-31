@@ -1,17 +1,18 @@
 ---
 import Shell from '../components/Shell.astro'
+import { siteName } from '../lib/site'
 ---
 
 <Shell
-  title="Privacy | ChannelScope"
-  description="How ChannelScope processes YouTube links, public data and calculator inputs."
+  title={`Privacy | ${siteName}`}
+  description={`How ${siteName} processes YouTube links, public data and calculator inputs.`}
 >
   <article class="wrap" style="max-width:750px;padding-block:60px">
     <h1>Privacy</h1>
     <p>Last updated December 31, 2026</p>
     <h2>What a check sends</h2>
     <p>
-      ChannelScope uses YouTube API Services. When you press Check now, the link or handle is sent to our
+      {siteName} uses YouTube API Services. When you press Check now, the link or handle is sent to our
       server. We extract the public identifier and request public channel and video information from
       YouTube. We do not ask for your Google credentials, request access to private analytics or publish
       your query history. Please submit only public links.

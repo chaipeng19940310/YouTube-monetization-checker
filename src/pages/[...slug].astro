@@ -1,5 +1,6 @@
 ---
 import Shell from '../components/Shell.astro'
+import { siteName } from '../lib/site'
 import Hero from '../components/Hero.astro'
 import Calculator from '../components/Calculator.astro'
 import { pages, path, official } from '../lib/pages'
@@ -36,7 +37,7 @@ const heads = post.getHeadings().filter((h) => h.depth === 2)
         {index < 4 ? (
           <Calculator index={index} />
         ) : (
-          <p class="review">ChannelScope guides · Reviewed December 31, 2026</p>
+          <p class="review">{siteName} guides · Reviewed December 31, 2026</p>
         )}
       </div>
     </div>

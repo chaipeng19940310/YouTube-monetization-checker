@@ -180,10 +180,14 @@ aside a,
   width: min(1192px, 91%);
 }
 .brand {
-  font-size: 23px;
+  font-size: 21px;
   gap: 9px;
-  letter-spacing: -0.052em;
+  letter-spacing: -0.045em;
   font-weight: 800;
+  white-space: nowrap;
+}
+.brand .accent {
+  color: var(--teal);
 }
 nav {
   gap: 34px;
@@ -803,7 +807,12 @@ footer {
     gap: 10px;
   }
   .brand {
-    font-size: 21px;
+    font-size: clamp(15px, 4.6vw, 18px);
+    gap: 6px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
   }
   .studio {
     padding: 9px;
@@ -1106,6 +1115,12 @@ footer {
   }
 }
 @media (max-width: 370px) {
+  .bar .brand {
+    font-size: 4.35vw;
+  }
+  .bar .actions {
+    gap: 3px;
+  }
   .art img {
     width: 39px;
   }

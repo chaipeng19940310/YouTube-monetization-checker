@@ -1,0 +1,10 @@
+---
+import { siteName } from '../lib/site'
+const { size = 35 } = Astro.props
+const split = siteName.lastIndexOf(' ') + 1
+---
+
+<a class="brand" href="/">
+  <img src="/icon.svg" width={size} height={size} alt="" />
+  <span>{siteName.slice(0, split)}<span class="accent">{siteName.slice(split)}</span></span>
+</a>

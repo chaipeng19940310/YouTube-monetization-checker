@@ -1,5 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { load } from 'cheerio'
+import { loadEnv } from 'vite'
+import { siteName, siteOrigin } from '../src/lib/site.ts'
 import assert from 'node:assert/strict'
 import { pages, path } from '../src/lib/pages.ts'
 const rows = [],
@@ -8,7 +10,27 @@ const check = (ok, msg) => {
   if (!ok) issues.push(msg)
 }
 const open = (p) => load(readFileSync('dist' + p + 'index.html', 'utf8'))
-const base = new URL(open('/')('link[rel=canonical]').attr('href'))
+const { SITE_URL } = loadEnv('production', process.cwd(), 'SITE_URL')
+const base = new URL(SITE_URL || siteOrigin)
+const home = open('/')
+// Compare with the approved copy independently of the live metadata.
+assert.deepEqual(
+  [home('title').text(), home('meta[name=description]').attr('content'), home('h1').text()],
+  [
+    'YouTube Monetization Checker for Channels & Videos',
+    'Check a YouTube channel, video or Short for public monetization signals. See paid promotion disclosures, recent uploads and what only the creator can confirm.',
+    'YouTube Monetization Checker',
+  ],
+  'Homepage TDH changed',
+)
+const website = JSON.parse(home('script[type="application/ld+json"]').text()).find(
+  (entry) => entry['@type'] === 'WebSite',
+)
+check(website?.name === siteName && website.url === base.href, 'site identity')
+check(
+  readFileSync('dist/robots.txt', 'utf8').includes('Sitemap: ' + new URL('/sitemap.xml', base)),
+  'robots sitemap URL',
+)
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8')
 const words = (s) => s.toLowerCase().match(/[a-z0-9]+(?:[’'-][a-z]+|[,.][0-9]+)*/g) ?? []
 for (const [i, meta] of pages.entries()) {
@@ -52,7 +74,15 @@ for (const [i, meta] of pages.entries()) {
       JSON.parse($('script[type="application/ld+json"]').text()),
     route + ' schema',
   )
-  if (base.protocol === 'https:') check(!$('meta[name=robots]').length, route + ' indexing')
+  check(
+    $('header .brand').text().trim() === siteName &&
+      $('footer .brand').text().trim() === siteName &&
+      $('meta[property="og:site_name"]').attr('content') === siteName &&
+      $('meta[property="og:url"]').attr('content') === new URL(route, base).href,
+    route + ' branding',
+  )
+  const robots = $('meta[name=robots]').attr('content')
+  check(SITE_URL ? robots === undefined : robots === 'noindex', route + ' indexing')
   for (const el of $('a[href]')) {
     const url = new URL($(el).attr('href'), new URL(route, base))
     if (url.origin !== base.origin) continue

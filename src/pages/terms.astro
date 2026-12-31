@@ -1,17 +1,18 @@
 ---
 import Shell from '../components/Shell.astro'
+import { siteName } from '../lib/site'
 ---
 
 <Shell
-  title="Terms of use | ChannelScope"
-  description="Terms for using ChannelScope public channel reports, calculators and guides."
+  title={`Terms of use | ${siteName}`}
+  description={`Terms for using ${siteName} public channel reports, calculators and guides.`}
 >
   <article class="wrap" style="max-width:750px;padding-block:60px">
     <h1>Terms of use</h1>
     <p>Last updated December 31, 2026</p>
     <p>
-      By using ChannelScope you agree to these terms and to be bound by the{' '}
-      <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. ChannelScope uses YouTube
+      By using {siteName}, you agree to these terms and to be bound by the{' '}
+      <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. {siteName} uses YouTube
       API Services and is independent of Google and YouTube. Their names and marks belong to their
       respective owners.
     </p>

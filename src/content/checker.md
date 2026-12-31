@@ -94,7 +94,7 @@ Yes. Paste the individual video address. The selected video is checked separatel
 
 ### Does the checker save my search history?
 
-ChannelScope does not publish a feed of recent searches. Public reports can be cached briefly to reduce repeated requests. Your query is submitted separately from the page address, so sharing the homepage does not send someone else your report. See the [privacy notice](/privacy/) for processing details.
+We do not publish a feed of recent searches. Public reports can be cached briefly to reduce repeated requests. Your query is submitted separately from the page address, so sharing the homepage does not send someone else your report. See the [privacy notice](/privacy/) for processing details.
 
 ### Why does my report differ from YouTube Studio?
 
