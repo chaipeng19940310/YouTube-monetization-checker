@@ -111,6 +111,15 @@ try {
         paid: i === 3,
       })),
     }
+    if (req.postDataJSON().query === '@mixed') {
+      result.uploads[0].paid = undefined
+    } else if (req.postDataJSON().query === '@missing') {
+      result.uploads.forEach((v) => {
+        v.paid = undefined
+      })
+    } else if (req.postDataJSON().query === '@empty') {
+      result.uploads = []
+    }
     await r.fulfill({ json: result })
   })
   const check = () => page.click('#checker button.primary')
@@ -133,18 +142,25 @@ try {
   assert.equal(await page.inputValue('#query'), '@test')
   assert.equal(checks.length, 0)
   assert.equal(await page.evaluate(() => localStorage.getItem('checker.privacyVersion')), null)
-  for (const q of ['@test', 'https://youtube.com/shorts/' + id + '?si=private&list=123']) {
+  const report = page.locator('#report')
+  for (const q of [
+    '@test',
+    'https://youtube.com/shorts/' + id + '?si=private&list=123',
+    'https://www.youtube.com/watch?v=' + id,
+  ]) {
+    const channel = q === '@test'
+    const short = q.includes('/shorts/')
     await page.reload()
     await page.fill('#query', q)
     await check()
-    if (q === '@test') {
+    if (channel) {
       await dialog.waitFor()
       assert.equal(checks.length, 0)
       await page.click('#agree-check')
     }
-    await page.locator('#report').waitFor({ state: 'visible' })
+    await report.waitFor({ state: 'visible' })
     assert.ok(await dialog.isHidden())
-    assert.deepEqual(checks.at(-1), { query: q === '@test' ? q : id, acceptedPolicy: privacyVersion })
+    assert.deepEqual(checks.at(-1), { query: channel ? q : id, acceptedPolicy: privacyVersion })
     assert.equal(
       await page.evaluate(() => localStorage.getItem('checker.privacyVersion')),
       privacyVersion,
@@ -152,33 +168,87 @@ try {
     const badge = page.locator('.data-source > a')
     assert.equal(
       await badge.getAttribute('href'),
-      'https://www.youtube.com/' + (q === '@test' ? 'channel/test' : 'watch?v=' + id),
+      'https://www.youtube.com/' + (channel ? 'channel/test' : 'watch?v=' + id),
     )
     assert.ok(await badge.locator('.logo-light').isVisible())
     assert.ok(await badge.locator('.logo-dark').isHidden())
-    assert.equal(
-      await page.locator('.uploads-source a').getAttribute('href'),
-      'https://www.youtube.com/channel/test',
-    )
-    assert.equal(await page.locator('.upload').count(), q === '@test' ? 20 : 21)
-    const report = await page.locator('#report').innerText()
-    assert.match(report, /Not publicly verifiable/)
-    assert.match(report, /YouTube Data API/)
-    assert.match(report, /Comparisons and advice are ours/)
-    assert.match(report, /Paid promotion declared/)
-    assert.match(report, /1 of 20 with a declaration/)
-    assert.match(report, /Worth a low-cost trial/)
-    assert.equal(await page.locator('.study-row').count(), 3)
-    assert.equal(await page.locator('.view-row strong').last().textContent(), '10')
-    assert.equal(await page.locator('.pilot ol li').count(), 3)
-    assert.match(report, /A <script> tag/)
-    assert.match(report, /Unavailable/)
-    if (q.includes(id)) assert.match(report, /Blocked in GB/)
-    assert.equal(await page.locator('#report script').count(), 0)
+    assert.equal(await report.locator('details[open]').count(), 0)
+    const text = await report.innerText()
+    assert.match(text, /Not publicly verifiable/)
+    assert.match(text, /YouTube Data API/)
+    assert.match(text, /Comparisons and advice are ours/)
+    assert.match(text, /A <script> tag/)
+    assert.equal(await report.locator('script').count(), 0)
     assert.equal(page.url(), base + '/')
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const layout = await report.evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        const answer = el.querySelector('.evidence')
+        return {
+          height: rect.height,
+          bottom: answer.getBoundingClientRect().bottom - rect.top,
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        }
+      })
+      assert.ok(!layout.overflow, 'Report overflow at ' + width)
+      assert.ok(
+        layout.bottom <= height - 25,
+        'Revenue and disclosures must fit on first screen at ' + width,
+      )
+      assert.ok(
+        layout.height <= height * (width === 320 ? 2.25 : width === 390 ? 2 : 1.5),
+        'Report too long at ' + width,
+      )
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    if (channel) {
+      assert.match(text, /1 of 20 uploads/)
+      assert.ok(text.indexOf('Not publicly verifiable') < text.indexOf('Worth a low-cost trial'))
+      assert.ok(await report.locator('.takeaway').isVisible())
+      assert.deepEqual(await report.locator('.takeaway dd').allTextContents(), ['11', '20', '10'])
+      const disclosure = report.locator('.evidence summary')
+      await disclosure.press('Enter')
+      assert.equal(
+        await report.locator('.evidence li a').getAttribute('href'),
+        'https://www.youtube.com/watch?v=video000003',
+      )
+      await disclosure.press('Enter')
+      assert.ok(await report.locator('.evidence li a').isHidden())
+      assert.equal(await report.locator('.upload:visible').count(), 0)
+      await report.getByText('Recent public uploads (20)').click()
+      assert.equal(await report.locator('.upload:visible').count(), 20)
+      assert.equal(
+        await page.locator('.uploads-source a').getAttribute('href'),
+        'https://www.youtube.com/channel/test',
+      )
+    } else {
+      assert.match(text, short ? /Shorts report/ : /Video report/)
+      assert.match(text, /Paid promotion declared/)
+      assert.doesNotMatch(text, /1 of 20 uploads|Worth a low-cost trial|Blocked in GB/)
+      assert.equal(await report.locator('.upload').count(), 0)
+      assert.deepEqual(await report.locator(':scope > dl dd').allTextContents(), [
+        '10',
+        '0',
+        'Unavailable',
+      ])
+      await report.getByText('Video details', { exact: true }).click()
+      assert.match(await report.innerText(), /Blocked in GB/)
+      await report.getByText('Channel analysis & trial ideas').click()
+      assert.ok(await report.locator('.takeaway').isVisible())
+    }
+    assert.equal(await report.locator('.study-row:visible').count(), 3)
+    await report.getByText('What to try next', { exact: true }).click()
+    assert.equal(await report.locator('.pilot ol li:visible').count(), 3)
+    await report.getByText('How we compared views', { exact: true }).click()
+    assert.match(await report.innerText(), /from 11 to 10 views/)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
-  assert.equal(checks.length, 2)
+  assert.equal(checks.length, 3)
   await page.locator('.mode').click()
   assert.ok(await page.locator('.data-source .logo-dark').isVisible())
   const [privacy] = await Promise.all([
@@ -196,7 +266,7 @@ try {
   await page.evaluate(() => localStorage.setItem('checker.privacyVersion', 'old-policy'))
   await check()
   await dialog.waitFor()
-  assert.equal(checks.length, 2)
+  assert.equal(checks.length, 3)
   await page.click('#cancel-check')
   await page.addInitScript(() =>
     Object.defineProperty(window, 'localStorage', {
@@ -216,10 +286,30 @@ try {
   })
   await check()
   await dialog.waitFor()
-  assert.equal(checks.length, 3)
+  assert.equal(checks.length, 4)
   console.log(
     'Consent, cancellation, recall, reset, policy changes, blocked storage and source links passed',
   )
+  await page.click('#cancel-check')
+  for (const [q, headline] of [
+    ['@mixed', '1 of 19 uploads'],
+    ['@missing', 'Disclosure data unavailable'],
+    ['@empty', 'No public uploads returned'],
+  ]) {
+    await page.fill('#query', q)
+    await check()
+    await page.click('#agree-check')
+    await report.waitFor()
+    assert.equal(await report.locator('.evidence strong').last().innerText(), headline)
+    if (q === '@mixed') assert.match(await report.innerText(), /Disclosure data missing for 1 upload/)
+    if (q === '@empty') {
+      assert.equal(await report.locator('.study-row').count(), 0)
+      assert.doesNotMatch(await report.innerText(), /Worth a low-cost trial|None found/)
+    }
+  }
+  await page.locator('.close').click()
+  assert.ok(await report.isHidden())
+  assert.ok(await page.locator('#query').evaluate((el) => el === document.activeElement))
   assert.deepEqual(errors, [])
   console.log('Navigation, calculators, validation, sample, dark mode and simulated reports passed')
 } finally {
